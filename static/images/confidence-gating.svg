@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="320" viewBox="0 0 960 320">
+  <title>Confidence-gated state update</title>
+  <desc>A-bar carries forward the previous state. B-bar controls how much of the current input enters the state. The confidence gate scales that write element by element. Adding the carried state and gated write gives the next state.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1l6 3-6 3" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="gate-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1l6 3-6 3" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="carry-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1l6 3-6 3" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      .wire { fill:none; stroke:#64748b; stroke-width:1.75; marker-end:url(#arrow); }
+      .gate { fill:none; stroke:#0f766e; stroke-width:1.75; marker-end:url(#gate-arrow); }
+      .carry { fill:none; stroke:#2563eb; stroke-width:1.75; marker-end:url(#carry-arrow); }
+      .label { font:600 16px system-ui,sans-serif; fill:#334155; text-anchor:middle; }
+      .note { font:600 14px system-ui,sans-serif; fill:#475569; text-anchor:middle; }
+      .math { font:italic 25px Georgia,serif; fill:#0f172a; text-anchor:middle; }
+      .matrix { font:bold 25px Georgia,serif; fill:#0f172a; text-anchor:middle; }
+      .teal { fill:#0f766e; }
+      .blue { fill:#1d4ed8; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="318" rx="18" fill="#f8fafc" stroke="#e2e8f0"/>
+  <rect x="18" y="18" width="634" height="84" rx="12" fill="#eff6ff"/>
+  <rect x="18" y="118" width="584" height="84" rx="12" fill="#f1f5f9"/>
+  <rect x="18" y="218" width="584" height="84" rx="12" fill="#ecfdf5"/>
+
+  <path class="carry" d="M200 60H243"/>
+  <path class="carry" d="M435 60H710Q730 60 730 80V131"/>
+  <path class="wire" d="M200 160H243"/>
+  <path class="wire" d="M435 160H519"/>
+  <path class="gate" d="M575 160H701"/>
+  <path class="wire" d="M759 160H801"/>
+  <path class="gate" d="M200 260H243"/>
+  <path class="gate" d="M435 260H527Q547 260 547 240V189"/>
+
+  <rect x="34" y="27" width="166" height="66" rx="10" fill="#fff" stroke="#bfdbfe"/>
+  <text class="math" x="117" y="55">h<tspan baseline-shift="sub" font-size="16">t−1</tspan></text>
+  <text class="label" x="117" y="80">Previous state</text>
+
+  <rect x="244" y="27" width="191" height="66" rx="10" fill="#fff" stroke="#bfdbfe"/>
+  <text class="matrix blue" x="340" y="55">Ā</text>
+  <text class="label blue" x="340" y="80">State transition</text>
+  <text class="note blue" x="580" y="49">Carried state</text>
+
+  <rect x="34" y="127" width="166" height="66" rx="10" fill="#fff" stroke="#cbd5e1"/>
+  <text class="math" x="117" y="155">x<tspan baseline-shift="sub" font-size="16">t</tspan></text>
+  <text class="label" x="117" y="180">Current input</text>
+
+  <rect x="244" y="127" width="191" height="66" rx="10" fill="#fff" stroke="#cbd5e1"/>
+  <text class="matrix" x="340" y="155">B̄</text>
+  <text class="label" x="340" y="180">Input projection</text>
+
+  <rect x="34" y="227" width="166" height="66" rx="10" fill="#fff" stroke="#99f6e4"/>
+  <text class="math teal" x="117" y="255">c<tspan baseline-shift="sub" font-size="16">t</tspan></text>
+  <text class="label teal" x="117" y="280">17 joint confidences</text>
+
+  <rect x="244" y="227" width="191" height="66" rx="10" fill="#fff" stroke="#99f6e4"/>
+  <text class="math teal" x="340" y="255">W<tspan baseline-shift="sub" font-size="16">c</tspan></text>
+  <text class="label teal" x="340" y="280">Confidence projection</text>
+
+  <text class="math teal" x="485" y="246">s̃<tspan baseline-shift="sub" font-size="16">t</tspan></text>
+  <circle cx="547" cy="160" r="27" fill="#0f766e"/>
+  <text x="547" y="169" fill="#fff" text-anchor="middle" font-family="system-ui,sans-serif" font-size="28">⊙</text>
+  <text class="note teal" x="639" y="149">Gated write</text>
+
+  <circle cx="730" cy="160" r="27" fill="#0f172a"/>
+  <text x="730" y="169" fill="#fff" text-anchor="middle" font-family="system-ui,sans-serif" font-size="29">+</text>
+  <rect x="802" y="127" width="132" height="66" rx="10" fill="#14213a"/>
+  <text class="math" style="fill:#fff" x="868" y="155">h<tspan baseline-shift="sub" font-size="16">t</tspan></text>
+  <text class="label" style="fill:#fff" x="868" y="180">Next state</text>
+</svg>

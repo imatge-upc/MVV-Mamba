@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MVV-Mamba: Multi-view Video Selective Scan for Human Mesh Recovery</title>
+  <meta name="description" content="MVV-Mamba recovers temporally coherent 3D human meshes from synchronized multi-camera video. Accepted to 3DV 2027." />
+  <meta property="og:title" content="MVV-Mamba: Multi-view Video Selective Scan for Human Mesh Recovery" />
+  <meta property="og:description" content="Multi-person human mesh recovery with a linear-cost multi-view video selective scan and confidence state gating." />
+  <meta property="og:image" content="static/images/teaser.png" />
+  <link rel="icon" href="static/images/upc_logo_wide.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="static/css/style.css?v=multi-scene" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container hero-container">
+      <div class="venue-badge">Accepted to 3DV 2027</div>
+      <h1 class="hero-title"><span class="highlight">MVV-Mamba:</span> Multi-view Video Selective Scan for Human Mesh Recovery</h1>
+      <!-- Verify authors, order, email addresses, and affiliation against the camera-ready paper. -->
+      <div class="authors">
+        <span class="author-item"><a href="mailto:jorge.pueyo@upc.edu">Jorge Pueyo</a><sup>1</sup></span>
+        <span class="author-item"><a href="mailto:albert.mosella@upc.edu">Albert Mosella-Montoro</a><sup>1</sup></span>
+        <span class="author-item"><a href="mailto:j.ruiz@upc.edu">Javier Ruiz-Hidalgo</a><sup>1</sup></span>
+      </div>
+
+      <p class="affiliation">
+        <sup>1</sup>Universitat Polit&egrave;cnica de Catalunya (UPC), Department of Signal Theory and Communications, Barcelona, Spain
+      </p>
+
+      <div class="logo-row">
+        <img src="static/images/upc_logo_wide.svg" alt="Universitat Politècnica de Catalunya - BarcelonaTech" class="upc-logo-wide" />
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn btn-primary" type="button" disabled>Paper (arXiv) · Coming soon</button>
+        <button class="btn" type="button" disabled>Code (GitHub) · Coming soon</button>
+      </div>
+
+      <div class="tldr-callout">
+        <p><span class="tldr-label">TL;DR</span> &mdash; <strong>MVV-Mamba</strong> recovers temporally coherent 3D meshes for multiple people from synchronized cameras. Four selective scans combine evidence across views and frames at linear cost. Per-joint confidence limits how strongly uncertain 2D detections update the hidden state.</p>
+      </div>
+
+      <div id="reconstruction" class="mesh-demo">
+        <div class="mesh-scenes" role="group" aria-label="Harmony4D scene" hidden>
+          <button type="button" data-mesh-scene="grappling" aria-pressed="true">Grappling</button>
+          <button type="button" data-mesh-scene="ballroom" aria-pressed="false">Ballroom dance</button>
+        </div>
+        <section class="mesh-viewer" data-view="rig" hidden aria-labelledby="mesh-title">
+          <div class="mesh-stage">
+            <p class="mesh-loading" role="status">Loading scene…</p>
+            <canvas class="mesh-render" tabindex="0" role="img" aria-label="Predicted meshes and calibrated camera views. Drag or use arrow keys to orbit. Use the camera buttons to select a view."></canvas>
+            <figure class="mesh-pip">
+              <canvas class="mesh-source" role="img" aria-label="Synchronized input camera footage"></canvas>
+              <figcaption><span>Input video</span><span id="mesh-camera-name"></span></figcaption>
+            </figure>
+            <div class="mesh-stage-actions">
+              <h2 id="mesh-title">Camera rig</h2>
+              <button class="mesh-reset" type="button" disabled>Reset view</button>
+            </div>
+            <p class="mesh-hint">Drag to orbit · Select a camera</p>
+          </div>
+          <div class="mesh-toolbar">
+            <div class="mesh-transport">
+              <button class="mesh-play" type="button" aria-label="Play sequence">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="mesh-play-icon" d="M7 4.5 20 12 7 19.5Z"/><path class="mesh-pause-icon" d="M5 5h5v14H5zM14 5h5v14h-5z"/></svg>
+              </button>
+              <input class="mesh-scrub" type="range" min="0" value="0" step="1" aria-label="Sequence frame" />
+              <output class="mesh-frame" aria-live="off"></output>
+            </div>
+            <div class="mesh-camera-picker" role="group" aria-label="Source camera">
+              <button type="button" class="mesh-rig" aria-label="Show camera rig" aria-pressed="true">Rig</button>
+              <div class="mesh-camera-buttons"></div>
+            </div>
+          </div>
+        </section>
+        <p class="mesh-status" role="status" hidden></p>
+      </div>
+
+      <figure id="mesh-fallback" class="method-figure hero-figure">
+  <button class="figure-button" type="button" data-lightbox aria-haspopup="dialog" aria-label="Enlarge figure: MVV-Mamba reconstructs multiple people from synchronized camera views">
+    <img src="static/images/teaser.png" width="2600" height="1409" alt="MVV-Mamba reconstructs multiple people from synchronized camera views" fetchpriority="high" />
+  </button>
+  <figcaption class="figure-caption">Four scan patterns capture motion over time and integrate complementary camera views.</figcaption>
+</figure>
+
+      <div class="stats-strip">
+        <div class="stat-card"><div class="stat-value">Up to 32.8%</div><div class="stat-label">Lower PA-MPJPE</div></div>
+        <div class="stat-card"><div class="stat-value">Up to 22.0%</div><div class="stat-label">Lower PVE</div></div>
+        <div class="stat-card"><div class="stat-value">Up to 5×</div><div class="stat-label">Faster than a matched Transformer decoder</div></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="abstract" class="section section-alt">
+      <div class="container-narrow">
+        <div class="section-header"><h2 class="section-title">Abstract</h2></div>
+        <div class="abstract-text">
+          <p>Recovering 3D human meshes from multi-camera video is a fundamental problem with applications in motion capture, sports analytics, and AR/VR. Multi-camera setups resolve depth ambiguity, but jointly processing many cameras over long sequences is computationally prohibitive: standard attention scales quadratically with both the number of cameras and frames.</p>
+          <p>We present MVV-Mamba, an end-to-end multi-person Human Mesh Recovery (HMR) framework built around the MVV block, a selective state space model (SSM) that processes cameras and frames jointly at linear cost. The MVV block employs four traversal orderings tailored to multi-view video: a view sweep, a temporal sweep, a zigzag temporal sweep, and a reverse view sweep. Together, these aggregate context in all directions at linear cost. We further introduce confidence state gating, which uses the reliability of each 2D keypoint detection to modulate how strongly that observation writes into the SSM hidden state. Low-confidence detections, mainly due to occlusion, contribute less to the accumulated context, while information continues to propagate through them via the recurrent dynamics.</p>
+          <p>MVV-Mamba achieves state-of-the-art results on Human3.6M, Harmony4D, and CHI3D, reducing PA-MPJPE by up to 32.8% and PVE by up to 22.0% compared to the best existing methods, while being up to 5× faster and more accurate than an equivalent cross-attention transformer decoder.</p>
+        </div>
+        <h3 class="subsection-title">Main Contributions</h3>
+        <div class="contributions-grid">
+<div class="contrib-card">
+  <h4>MVV-Mamba Framework</h4>
+  <p>A unified architecture for recovering SMPL-X meshes of multiple people from synchronized cameras over long sequences.</p>
+</div>
+<div class="contrib-card">
+  <h4>MVV Block</h4>
+  <p>Four domain-specific scans exchange information across cameras and frames at a cost linear in the number of frame-camera tokens.</p>
+</div>
+<div class="contrib-card">
+  <h4>Confidence State Gating</h4>
+  <p>Per-joint 2D detection confidence scales the state update so occluded observations contribute less.</p>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="overview" class="section">
+      <div class="container">
+        <div class="section-header"><h2 class="section-title" id="overview-title">Overview Video</h2></div>
+        <div class="overview-frame">
+          <video class="overview-video" controls playsinline preload="metadata" aria-labelledby="overview-title">
+            <source src="static/videos/overview.mp4" type="video/mp4" />
+            <a href="static/videos/overview.mp4">Download the overview video</a>
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <section id="method" class="section section-alt">
+      <div class="container">
+        <div class="section-header"><h2 class="section-title">Method</h2></div>
+        <figure class="method-figure">
+  <button class="figure-button" type="button" data-lightbox aria-haspopup="dialog" aria-label="Enlarge figure: MVV-Mamba architecture from per-camera feature extraction through SMPL-X prediction">
+    <img src="static/images/architecture.png" width="2600" height="893" alt="MVV-Mamba architecture from per-camera feature extraction through SMPL-X prediction" loading="lazy" decoding="async" />
+  </button>
+  <figcaption class="figure-caption">The decoder processes a frame-camera grid for each person. Learned fusion combines per-view predictions into a single mesh per person and frame.</figcaption>
+</figure>
+        <div class="pipeline-grid">
+<div class="pipeline-step">
+  <div class="pipeline-badge">Stage 1</div>
+  <h4>Multi-View Perception &amp; Association</h4>
+  <p>Extract YOLO keypoints, confidence scores, and boxes, plus HMR2.0 image features. Associate detections across views and time, then fuse their projected features into frame-camera tokens.</p>
+</div>
+<div class="pipeline-step">
+  <div class="pipeline-badge">Stage 2</div>
+  <h4>MVV Selective Scan Decoder</h4>
+  <p>Six MVV blocks process each person's frame-camera grid using four scan orderings. Confidence gating adjusts each observation’s contribution to the accumulated state.</p>
+</div>
+<div class="pipeline-step">
+  <div class="pipeline-badge">Stage 3</div>
+  <h4>Cross-View Fusion &amp; Refinement</h4>
+  <p>Prediction heads regress per-view SMPL-X parameters. Convert predictions to world coordinates and fuse them with cross-attention. Optional refinement uses reprojection, contact, and translation smoothness.</p>
+</div>
+        </div>
+
+        <div class="method-subsection">
+          <h3 class="subsection-title">Multi-View Video Selective Scan</h3>
+          <p class="table-note">Four state space models scan the same grid in parallel. Their outputs are restored to the original grid order and summed.</p>
+          <div class="scan-card">
+            <figure class="scan-figure">
+  <button class="figure-button" type="button" data-lightbox aria-haspopup="dialog" aria-label="Enlarge figure: View sweep, temporal sweep, temporal zigzag, and reverse view sweep on the frame-camera grid">
+    <img src="static/images/scan_patterns.png" width="1800" height="1787" alt="View sweep, temporal sweep, temporal zigzag, and reverse view sweep on the frame-camera grid" loading="lazy" decoding="async" />
+  </button>
+</figure>
+            <div class="scan-details">
+<div class="pipeline-step">
+  <h4>View Sweep</h4>
+  <p>Visit all cameras at a given frame before advancing in time, combining simultaneous views.</p>
+</div>
+<div class="pipeline-step">
+  <h4>Temporal Sweep</h4>
+  <p>Read the complete sequence from each camera to capture uninterrupted motion within one viewpoint.</p>
+</div>
+<div class="pipeline-step">
+  <h4>Temporal Zigzag</h4>
+  <p>Alternate forward and backward time ordering between cameras so each switch occurs at the same frame.</p>
+</div>
+<div class="pipeline-step">
+  <h4>Reverse View Sweep</h4>
+  <p>Reverse the view sweep to incorporate context from later frames and higher-indexed cameras.</p>
+</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="method-subsection">
+          <div class="gating-heading">
+            <h3 id="confidence-gating" class="subsection-title">Confidence State Gating</h3>
+            <p>Each scan step carries forward the previous state and writes in the current observation. Keypoint confidence controls the strength of the write.</p>
+          </div>
+          <figure class="gating-card">
+            <div class="gating-equations">
+              <div>
+                <h4>Standard state update</h4>
+                <math display="block"><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mover accent="true"><mi mathvariant="bold">A</mi><mo>¯</mo></mover><msub><mi>h</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mover accent="true"><mi mathvariant="bold">B</mi><mo>¯</mo></mover><msub><mi>x</mi><mi>t</mi></msub></math>
+              </div>
+              <div>
+                <h4>Confidence-gated state update</h4>
+                <math display="block"><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mrow class="gating-memory-text"><mover accent="true"><mi mathvariant="bold">A</mi><mo>¯</mo></mover><msub><mi>h</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><mo>+</mo><mrow class="gating-observation-text"><mo>(</mo><msub><mover accent="true"><mi>s</mi><mo>~</mo></mover><mi>t</mi></msub><mo>⊙</mo><mover accent="true"><mi mathvariant="bold">B</mi><mo>¯</mo></mover><mo>)</mo><msub><mi>x</mi><mi>t</mi></msub></mrow></math>
+              </div>
+            </div>
+            <button type="button" class="figure-button gating-diagram" data-lightbox aria-haspopup="dialog" aria-label="Enlarge confidence-gated state space diagram">
+              <picture>
+                <source media="(max-width: 640px)" srcset="static/images/confidence-gating-compact.svg" width="352" height="300" />
+                <img src="static/images/confidence-gating.svg?v=gating-polish" width="960" height="320" loading="lazy"
+                     alt="A-bar carries the previous state. B-bar controls how much of the current input is written into each state dimension. The confidence gate scales that write element by element. Its sum with the carried state gives the next state." />
+              </picture>
+            </button>
+            <dl class="gating-key">
+              <div>
+                <dt><math><mover accent="true"><mi mathvariant="bold">A</mi><mo>¯</mo></mover></math> State transition</dt>
+                <dd>Carries evidence from the previous state into the next scan step.</dd>
+              </div>
+              <div>
+                <dt><math><mover accent="true"><mi mathvariant="bold">B</mi><mo>¯</mo></mover></math> Input projection</dt>
+                <dd>Controls how much of the current input enters each hidden-state dimension. The confidence gate scales this contribution element by element before it is added to the carried state.</dd>
+              </div>
+              <div>
+                <dt><math><msub><mi mathvariant="bold">W</mi><mi>c</mi></msub></math> Confidence projection</dt>
+                <dd>Maps the 17 joint confidences to one gate value per hidden-state dimension.</dd>
+              </div>
+            </dl>
+            <figcaption class="gating-caption">When a joint is occluded, a weaker write limits the effect of its uncertain detection while earlier evidence can still propagate. Each of the four scans applies the gate in its own traversal order.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="comparison" class="section">
+      <div class="container">
+        <div class="section-header"><h2 class="section-title">Qualitative Comparison</h2></div>
+        <figure class="method-figure gallery-figure">
+          <button class="figure-button" type="button" data-lightbox aria-haspopup="dialog" aria-label="Enlarge figure: Four camera views comparing CHI3D meshes from U-HMR, HeatFormer and MVV-Mamba">
+            <img src="static/images/qualitative_comp.png" width="1800" height="1513" alt="Four camera views comparing CHI3D meshes from U-HMR, HeatFormer and MVV-Mamba" loading="lazy" decoding="async" />
+          </button>
+        </figure>
+      </div>
+    </section>
+
+    <section id="qualitative" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Qualitative Results</h2>
+        </div>
+<div class="tabs" role="tablist" aria-label="Qualitative figures" data-tab-group="qualitative">
+  <button id="tab-gallery-h4d" type="button" role="tab" class="tab-btn active" data-tab-target="gallery-h4d" aria-controls="gallery-h4d" aria-selected="true" tabindex="0">Harmony4D · 6 views</button>
+  <button id="tab-gallery-chi" type="button" role="tab" class="tab-btn" data-tab-target="gallery-chi" aria-controls="gallery-chi" aria-selected="false" tabindex="-1">CHI3D · 4 views</button>
+</div>
+<div id="gallery-h4d" class="tab-panel active" role="tabpanel" aria-labelledby="tab-gallery-h4d" tabindex="0">
+<figure class="method-figure gallery-figure">
+  <button class="figure-button" type="button" data-lightbox aria-haspopup="dialog" aria-label="Enlarge figure: Harmony4D mesh reconstructions from six camera views">
+    <img src="static/images/qualitative_h4d.png" width="1800" height="2115" alt="Harmony4D mesh reconstructions from six camera views" loading="lazy" decoding="async" />
+  </button>
+</figure>
+</div>
+<div id="gallery-chi" class="tab-panel" role="tabpanel" aria-labelledby="tab-gallery-chi" tabindex="0" hidden>
+<figure class="method-figure gallery-figure">
+  <button class="figure-button" type="button" data-lightbox aria-haspopup="dialog" aria-label="Enlarge figure: CHI3D mesh reconstructions from four camera views">
+    <img src="static/images/qualitative_chi3d.png" width="1800" height="1817" alt="CHI3D mesh reconstructions from four camera views" loading="lazy" decoding="async" />
+  </button>
+</figure>
+</div>
+        <!-- For a future interactive demo, add mesh data under static/meshes/ and load a viewer when the assets exist. -->
+      </div>
+    </section>
+
+    <section id="quantitative" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Quantitative Results</h2>
+        </div>
+<div class="tabs" role="tablist" aria-label="Benchmark results" data-tab-group="quantitative">
+  <button id="tab-bench-h36m" type="button" role="tab" class="tab-btn active" data-tab-target="bench-h36m" aria-controls="bench-h36m" aria-selected="true" tabindex="0">Human3.6M</button>
+  <button id="tab-bench-h4d" type="button" role="tab" class="tab-btn" data-tab-target="bench-h4d" aria-controls="bench-h4d" aria-selected="false" tabindex="-1">Harmony4D</button>
+  <button id="tab-bench-chi" type="button" role="tab" class="tab-btn" data-tab-target="bench-chi" aria-controls="bench-chi" aria-selected="false" tabindex="-1">CHI3D</button>
+</div>
+<div id="bench-h36m" class="tab-panel active" role="tabpanel" aria-labelledby="tab-bench-h36m" tabindex="0">
+<div class="table-wrap" tabindex="0" role="region" aria-label="Human3.6M results">
+  <table class="results-table">
+    <thead><tr><th scope="col">Method</th><th scope="col">MPJPE ↓</th><th scope="col">PA-MPJPE ↓</th><th scope="col">PVE ↓</th><th scope="col">Accel ↓</th><th scope="col">Jitter ↓</th></tr></thead>
+    <tbody>
+    <tr class="group-row"><th scope="rowgroup" colspan="6">Single-view baselines</th></tr>
+    <tr><th scope="row">HMR2.0b</th><td>50.2</td><td>32.4</td><td>61.9</td><td>11.2</td><td>16.9</td></tr>
+    <tr><th scope="row">CameraHMR</th><td>45.8</td><td>36.3</td><td>52.0</td><td>6.1</td><td>22.9</td></tr>
+    <tr><th scope="row">PromptHMR</th><td>44.1</td><td>32.9</td><td>58.7</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><th scope="row">PoseMamba</th><td>37.1</td><td>31.5</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><th scope="row">3DB</th><td>36.4</td><td>27.7</td><td>40.9</td><td>5.6</td><td>28.1</td></tr>
+    </tbody>
+    <tbody>
+    <tr class="group-row"><th scope="rowgroup" colspan="6">Multi-view baselines</th></tr>
+    <tr><th scope="row">ProHMR</th><td>62.2</td><td>34.5</td><td>&mdash;</td><td>7.7</td><td>24.9</td></tr>
+    <tr><th scope="row">Yu et al.</th><td>&mdash;</td><td>33.0</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><th scope="row">PaFF</th><td>33.0</td><td>26.9</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><th scope="row">U-HMR</th><td class="r3">31.0</td><td class="r2">22.8</td><td class="r3">38.6</td><td class="r3">4.3</td><td class="r3">11.6</td></tr>
+    <tr><th scope="row">EasyRet3D</th><td>34.2</td><td>25.7</td><td>42.9</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><th scope="row">HeatFormer</th><td class="r2">30.7</td><td class="r3">23.3</td><td class="r2">37.0</td><td class="r2">3.9</td><td class="r2">9.4</td></tr>
+    </tbody>
+    <tbody>
+    <tr class="ours-row"><th scope="row">MVV-Mamba</th><td class="r1">28.9</td><td class="r1">20.4</td><td class="r1">33.8</td><td class="r1">1.7</td><td class="r1">2.7</td></tr>
+    </tbody>
+  </table>
+</div>
+</div>
+<div id="bench-h4d" class="tab-panel" role="tabpanel" aria-labelledby="tab-bench-h4d" tabindex="0" hidden>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Harmony4D results">
+  <table class="results-table">
+    <thead><tr><th scope="col">Method</th><th scope="col">MPJPE ↓</th><th scope="col">PA-MPJPE ↓</th><th scope="col">PVE ↓</th><th scope="col">Accel ↓</th><th scope="col">Jitter ↓</th></tr></thead>
+    <tbody>
+    <tr class="group-row"><th scope="rowgroup" colspan="6">Single-view baselines</th></tr>
+    <tr><th scope="row">HMR2.0b</th><td>108.2</td><td>60.3</td><td>131.0</td><td>35.2</td><td>188.9</td></tr>
+    <tr><th scope="row">HMR2.0b*</th><td class="r3">47.7</td><td class="r3">32.7</td><td class="r3">59.1</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><th scope="row">CameraHMR</th><td>70.8</td><td>61.2</td><td>82.6</td><td>29.1</td><td>133.0</td></tr>
+    <tr><th scope="row">PromptHMR</th><td>78.0</td><td>66.4</td><td>91.9</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><th scope="row">PoseMamba</th><td>68.9</td><td>63.2</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><th scope="row">3DB</th><td>54.0</td><td>&mdash;</td><td>63.5</td><td>35.7</td><td>174.3</td></tr>
+    <tr><th scope="row">3DB*</th><td class="r2">34.6</td><td class="r2">29.9</td><td class="r2">42.8</td><td>&mdash;</td><td>&mdash;</td></tr>
+    </tbody>
+    <tbody>
+    <tr class="group-row"><th scope="rowgroup" colspan="6">Multi-view baselines</th></tr>
+    <tr><th scope="row">ProHMR</th><td>77.2</td><td>68.1</td><td>89.6</td><td>33.5</td><td>85.5</td></tr>
+    <tr><th scope="row">U-HMR</th><td>69.9</td><td>60.3</td><td>75.3</td><td class="r3">28.9</td><td class="r3">68.8</td></tr>
+    <tr><th scope="row">HeatFormer</th><td>64.3</td><td>46.5</td><td>59.8</td><td class="r2">23.0</td><td class="r2">43.9</td></tr>
+    </tbody>
+    <tbody>
+    <tr class="ours-row"><th scope="row">MVV-Mamba</th><td>62.1</td><td>38.1</td><td>73.6</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr class="ours-row"><th scope="row">MVV-Mamba*</th><td class="r1">28.3</td><td class="r1">20.1</td><td class="r1">33.4</td><td class="r1">7.1</td><td class="r1">23.9</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="benchmark-note">HMR2.0b* and 3DB* are the versions fine-tuned on Harmony4D. MVV-Mamba* was trained using Harmony4D data.</p>
+</div>
+<div id="bench-chi" class="tab-panel" role="tabpanel" aria-labelledby="tab-bench-chi" tabindex="0" hidden>
+<div class="table-wrap" tabindex="0" role="region" aria-label="CHI3D results">
+  <table class="results-table">
+    <thead><tr><th scope="col">Method</th><th scope="col">MPJPE ↓</th><th scope="col">PA-MPJPE ↓</th><th scope="col">PVE ↓</th></tr></thead>
+    <tbody>
+    <tr class="group-row"><th scope="rowgroup" colspan="4">Single-view baselines</th></tr>
+    <tr><th scope="row">HMR2.0b</th><td>70.7</td><td>57.6</td><td>82.0</td></tr>
+    <tr><th scope="row">CameraHMR</th><td>58.2</td><td>36.6</td><td>77.2</td></tr>
+    <tr><th scope="row">3DB</th><td>47.1</td><td>33.8</td><td>63.4</td></tr>
+    </tbody>
+    <tbody>
+    <tr class="group-row"><th scope="rowgroup" colspan="4">Multi-view baselines</th></tr>
+    <tr><th scope="row">ProHMR</th><td>67.7</td><td>44.5</td><td>75.9</td></tr>
+    <tr><th scope="row">U-HMR</th><td class="r3">42.3</td><td class="r3">33.2</td><td class="r3">60.1</td></tr>
+    <tr><th scope="row">HeatFormer</th><td class="r2">40.8</td><td class="r2">31.7</td><td class="r1">57.0</td></tr>
+    </tbody>
+    <tbody>
+    <tr class="ours-row"><th scope="row">MVV-Mamba</th><td class="r1">38.2</td><td class="r1">26.0</td><td class="r2">57.6</td></tr>
+    </tbody>
+  </table>
+</div>
+</div>
+        <div class="rank-legend" aria-label="Table rank and units">
+          <span class="legend-chip r1">Best</span>
+          <span class="legend-chip r2">Second</span>
+          <span class="legend-chip r3">Third</span>
+          <span>Position errors in mm, Accel in m/s², Jitter in units of 10 m/s³. Lower is better (↓).</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="bibtex" class="section section-alt">
+      <div class="container-narrow">
+        <div class="section-header"><h2 class="section-title">BibTeX</h2></div>
+        <!-- Verify author metadata and add proceedings identifiers once available. -->
+        <div class="bibtex-box">
+          <button id="copy-bibtex-btn" class="copy-btn" type="button">Copy BibTeX</button>
+          <span id="copy-status" class="copy-status" role="status"></span>
+<pre id="bibtex-code">@inproceedings{pueyo2027mvvmamba,
+  title     = {{MVV-Mamba}: Multi-view Video Selective Scan for Human Mesh Recovery},
+  author    = {Pueyo, Jorge and Mosella-Montoro, Albert and Ruiz-Hidalgo, Javier},
+  booktitle = {2027 International Conference on 3D Vision (3DV)},
+  year      = {2027}
+}</pre>
+        </div>
+
+        <!-- Verify funding and acknowledgment wording against the camera-ready paper. -->
+        <p class="ack-text">
+        <strong>Acknowledgments.</strong> This work was developed as part of PID2024-161868OB-I00 [C3DRUM] research project funded by MCIN/AEI 10.13039/501100011033 and FEDER, EU. This research is also supported by the AGAUR FI-SDUR predoctoral program (grant 2023-FISDU-00320) of the Secretariat for Universities and Research of the Ministry of Research and Universities of the Government of Catalonia and the European Social Fund Plus.
+      </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p style="margin:0;">
+        MVV-Mamba &bull; Image Processing Group (<a href="https://github.com/imatge-upc" target="_blank" rel="noopener">imatge-upc</a>), Universitat Polit&egrave;cnica de Catalunya (UPC).
+      </p>
+    </div>
+  </footer>
+
+  <dialog id="lightbox" class="lightbox" aria-label="Full resolution figure">
+    <div class="lightbox-controls">
+      <button class="lightbox-control" id="lightbox-zoom" type="button" aria-pressed="false">Actual size</button>
+      <button class="lightbox-control" id="lightbox-close" type="button" autofocus>Close</button>
+    </div>
+    <div class="lightbox-image"><img alt="" /></div>
+  </dialog>
+
+  <script src="static/js/main.js" defer></script>
+  <script type="module" src="static/js/mesh-viewer.js?v=ground-alignment"></script>
+</body>
+</html>
