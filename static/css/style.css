@@ -817,6 +817,7 @@ table.results-table .group-row th { color: var(--text-secondary); background: va
   touch-action: none;
   cursor: grab;
 }
+.mesh-render.is-camera-target { cursor: pointer; }
 .mesh-render:active { cursor: grabbing; }
 .mesh-pip {
   position: absolute;
@@ -872,6 +873,16 @@ table.results-table .group-row th { color: var(--text-secondary); background: va
   right: 16px;
   bottom: 14px;
   pointer-events: none;
+}
+.mesh-viewer[data-view=rig] .mesh-hint {
+  right: 50%;
+  transform: translateX(50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  border-color: #bfdbfe;
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  text-align: center;
 }
 .mesh-toolbar, .mesh-transport, .mesh-camera-picker, .mesh-camera-buttons {
   display: flex;
@@ -934,7 +945,7 @@ table.results-table .group-row th { color: var(--text-secondary); background: va
   cursor: pointer;
 }
 .mesh-camera-buttons button:hover, .mesh-rig:hover { border-color: var(--accent); }
-.mesh-camera-buttons button[aria-pressed=true], .mesh-rig[aria-pressed=true] {
+.mesh-camera-buttons button[aria-pressed=true], .mesh-camera-buttons button.is-previewed, .mesh-rig[aria-pressed=true] {
   border-color: #bfdbfe;
   color: var(--accent-hover);
   background: var(--accent-soft);
@@ -954,7 +965,27 @@ table.results-table .group-row th { color: var(--text-secondary); background: va
   .mesh-stage-actions { top: 9px; right: 9px; }
   .mesh-stage-actions h2, .mesh-reset { font-size: .67rem; }
   .mesh-hint { display: none; }
+  .mesh-viewer[data-view=rig] .mesh-hint { display: block; bottom: 8px; }
   .mesh-camera-buttons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); flex: 1; }
   .mesh-camera-picker { align-items: flex-start; }
   .mesh-camera-buttons button { min-width: 0; }
 }
+
+/* Multi-view video selective scan figure: the paper figure as an SVG with selectable panels. */
+.scan-figure { position: relative; }
+.scan-figure-frame img, .scan-figure-frame svg { display: block; width: 100%; height: auto; }
+.scan-figure.is-interactive .scan-panel { cursor: pointer; transition: opacity .3s ease, filter .3s ease; }
+.scan-svg[data-active]:not([data-active=""]) .scan-panel:not(.is-active) { opacity: .2; filter: grayscale(1); }
+.scan-overlay { pointer-events: none; }
+.scan-cell { fill: none; stroke: var(--scan-color); stroke-width: 1.6; animation: scan-pop .25s ease-out; }
+.scan-badge circle { fill: var(--scan-color); stroke: #fff; stroke-width: 1.5; }
+.scan-badge text { fill: #fff; font: 700 9px 'Inter', sans-serif; text-anchor: middle; }
+.scan-badge { animation: scan-pop .25s ease-out; }
+.scan-marker { fill: #fff; stroke: var(--scan-color); stroke-width: 3; transition: cx .18s ease, cy .18s ease; }
+@keyframes scan-pop { from { opacity: 0; } to { opacity: 1; } }
+.scan-enlarge { position: absolute; right: 0; bottom: -30px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--text-secondary); font: inherit; font-size: .76rem; font-weight: 600; cursor: zoom-in; }
+.scan-enlarge:hover { color: var(--accent); border-color: var(--accent); }
+.scan-card { padding-bottom: 40px; }
+.scan-option { display: block; width: 100%; font: inherit; text-align: left; cursor: pointer; border-left: 4px solid var(--scan-color, var(--border)); transition: background-color .2s, box-shadow .2s; }
+.scan-details .scan-option.is-active { background: color-mix(in srgb, var(--scan-color) 10%, #fff); box-shadow: 0 0 0 1.5px var(--scan-color); }
+.scan-option:focus-visible { outline: 2px solid var(--scan-color); outline-offset: 2px; }

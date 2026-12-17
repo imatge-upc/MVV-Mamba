@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="static/css/style.css?v=multi-scene" />
+  <link rel="stylesheet" href="static/css/style.css?v=camera-hint" />
 </head>
 <body>
   <header class="hero">
@@ -51,7 +51,7 @@
         <section class="mesh-viewer" data-view="rig" hidden aria-labelledby="mesh-title">
           <div class="mesh-stage">
             <p class="mesh-loading" role="status">Loading scene…</p>
-            <canvas class="mesh-render" tabindex="0" role="img" aria-label="Predicted meshes and calibrated camera views. Drag or use arrow keys to orbit. Use the camera buttons to select a view."></canvas>
+            <canvas class="mesh-render" tabindex="0" role="img" aria-label="Predicted meshes and calibrated camera views. Drag or use arrow keys to orbit. Click a camera panel or use the camera buttons to switch views."></canvas>
             <figure class="mesh-pip">
               <canvas class="mesh-source" role="img" aria-label="Synchronized input camera footage"></canvas>
               <figcaption><span>Input video</span><span id="mesh-camera-name"></span></figcaption>
@@ -60,7 +60,7 @@
               <h2 id="mesh-title">Camera rig</h2>
               <button class="mesh-reset" type="button" disabled>Reset view</button>
             </div>
-            <p class="mesh-hint">Drag to orbit · Select a camera</p>
+            <p class="mesh-hint">Click or tap a camera panel to switch views</p>
           </div>
           <div class="mesh-toolbar">
             <div class="mesh-transport">
@@ -125,9 +125,10 @@
       <div class="container">
         <div class="section-header"><h2 class="section-title" id="overview-title">Overview Video</h2></div>
         <div class="overview-frame">
-          <video class="overview-video" controls playsinline preload="metadata" aria-labelledby="overview-title">
-            <source src="static/videos/overview.mp4" type="video/mp4" />
-            <a href="static/videos/overview.mp4">Download the overview video</a>
+          <video class="overview-video" controls playsinline preload="metadata"
+                 poster="static/videos/overview-poster.jpg?v=logo-aligned" aria-labelledby="overview-title">
+            <source src="static/videos/overview.mp4?v=logo-aligned" type="video/mp4" />
+            <a href="static/videos/overview.mp4?v=logo-aligned">Download the overview video</a>
           </video>
         </div>
       </div>
@@ -138,54 +139,54 @@
         <div class="section-header"><h2 class="section-title">Method</h2></div>
         <figure class="method-figure">
   <button class="figure-button" type="button" data-lightbox aria-haspopup="dialog" aria-label="Enlarge figure: MVV-Mamba architecture from per-camera feature extraction through SMPL-X prediction">
-    <img src="static/images/architecture.png" width="2600" height="893" alt="MVV-Mamba architecture from per-camera feature extraction through SMPL-X prediction" loading="lazy" decoding="async" />
+    <img src="static/images/mvv-overview.svg?v=cf-tokens" width="1545" height="684" alt="MVV-Mamba encodes synchronized views into a frame-camera grid per person. Six MVV blocks scan each grid in four orders, using joint confidence to gate state updates. Per-view estimates are fused and refined into SMPL-X meshes." loading="lazy" decoding="async" />
   </button>
-  <figcaption class="figure-caption">The decoder processes a frame-camera grid for each person. Learned fusion combines per-view predictions into a single mesh per person and frame.</figcaption>
 </figure>
         <div class="pipeline-grid">
 <div class="pipeline-step">
   <div class="pipeline-badge">Stage 1</div>
-  <h4>Multi-View Perception &amp; Association</h4>
+  <h4>Detect, Match &amp; Encode</h4>
   <p>Extract YOLO keypoints, confidence scores, and boxes, plus HMR2.0 image features. Associate detections across views and time, then fuse their projected features into frame-camera tokens.</p>
 </div>
 <div class="pipeline-step">
   <div class="pipeline-badge">Stage 2</div>
-  <h4>MVV Selective Scan Decoder</h4>
+  <h4>MVV Decoder</h4>
   <p>Six MVV blocks process each person's frame-camera grid using four scan orderings. Confidence gating adjusts each observation’s contribution to the accumulated state.</p>
 </div>
 <div class="pipeline-step">
   <div class="pipeline-badge">Stage 3</div>
-  <h4>Cross-View Fusion &amp; Refinement</h4>
+  <h4>Predict, Fuse &amp; Refine</h4>
   <p>Prediction heads regress per-view SMPL-X parameters. Convert predictions to world coordinates and fuse them with cross-attention. Optional refinement uses reprojection, contact, and translation smoothness.</p>
 </div>
         </div>
 
         <div class="method-subsection">
           <h3 class="subsection-title">Multi-View Video Selective Scan</h3>
-          <p class="table-note">Four state space models scan the same grid in parallel. Their outputs are restored to the original grid order and summed.</p>
+          <p class="table-note">Four state space models scan the same grid in parallel. Their outputs are restored to the original grid order and summed. Select a pattern to see the order in which it reads the tokens.</p>
           <div class="scan-card">
-            <figure class="scan-figure">
-  <button class="figure-button" type="button" data-lightbox aria-haspopup="dialog" aria-label="Enlarge figure: View sweep, temporal sweep, temporal zigzag, and reverse view sweep on the frame-camera grid">
-    <img src="static/images/scan_patterns.png" width="1800" height="1787" alt="View sweep, temporal sweep, temporal zigzag, and reverse view sweep on the frame-camera grid" loading="lazy" decoding="async" />
-  </button>
-</figure>
+            <figure class="scan-figure" id="scan-figure" data-scan-figure data-scan-src="static/images/scan_patterns.svg">
+              <div class="scan-figure-frame">
+                <img src="static/images/scan_patterns.png" width="1800" height="1787" alt="View sweep, temporal sweep, temporal zigzag, and reverse view sweep on the frame-camera grid" loading="lazy" decoding="async" />
+              </div>
+              <button type="button" class="scan-enlarge" data-lightbox data-lightbox-src="static/images/scan_patterns.png" data-lightbox-alt="View sweep, temporal sweep, temporal zigzag, and reverse view sweep on the frame-camera grid" aria-haspopup="dialog">Enlarge</button>
+            </figure>
             <div class="scan-details">
-<div class="pipeline-step">
+<button type="button" class="pipeline-step scan-option" data-scan="view" aria-pressed="false" aria-controls="scan-figure">
   <h4>View Sweep</h4>
   <p>Visit all cameras at a given frame before advancing in time, combining simultaneous views.</p>
-</div>
-<div class="pipeline-step">
+</button>
+<button type="button" class="pipeline-step scan-option" data-scan="temporal" aria-pressed="false" aria-controls="scan-figure">
   <h4>Temporal Sweep</h4>
   <p>Read the complete sequence from each camera to capture uninterrupted motion within one viewpoint.</p>
-</div>
-<div class="pipeline-step">
+</button>
+<button type="button" class="pipeline-step scan-option" data-scan="zigzag" aria-pressed="false" aria-controls="scan-figure">
   <h4>Temporal Zigzag</h4>
   <p>Alternate forward and backward time ordering between cameras so each switch occurs at the same frame.</p>
-</div>
-<div class="pipeline-step">
+</button>
+<button type="button" class="pipeline-step scan-option" data-scan="reverse" aria-pressed="false" aria-controls="scan-figure">
   <h4>Reverse View Sweep</h4>
   <p>Reverse the view sweep to incorporate context from later frames and higher-indexed cameras.</p>
-</div>
+</button>
             </div>
           </div>
         </div>
@@ -406,7 +407,7 @@
     <div class="lightbox-image"><img alt="" /></div>
   </dialog>
 
-  <script src="static/js/main.js" defer></script>
-  <script type="module" src="static/js/mesh-viewer.js?v=ground-alignment"></script>
+  <script src="static/js/main.js?v=overview-credits" defer></script>
+  <script type="module" src="static/js/mesh-viewer.js?v=camera-hint"></script>
 </body>
 </html>

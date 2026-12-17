@@ -210,6 +210,8 @@ async function start(root, sceneName, controller) {
   const outlineMaterial = new THREE.LineBasicMaterial({
     color: 0x526581, transparent: true, opacity: .8, fog: false
   });
+  const hoverMaterial = new THREE.LineBasicMaterial({ color: 0x2563eb, fog: false, toneMapped: false });
+  const frustums = [];
   const rigPoints = [center];
   const cameraPlanes = meta.cameras.map((view, index) => {
     const origin = new THREE.Vector3().fromArray(view.position);
@@ -236,6 +238,7 @@ async function start(root, sceneName, controller) {
     plane.userData.index = index;
     const edges = corners.flatMap((corner, i) => [origin, corner, corner, corners[(i + 1) % 4]]);
     const frustum = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(edges), outlineMaterial);
+    frustums.push(frustum);
     rig.add(plane, frustum);
     return plane;
   });
@@ -344,6 +347,24 @@ async function start(root, sceneName, controller) {
     picker.append(button);
     return button;
   });
+  const hint = root.querySelector('.mesh-hint');
+  const rigHint = hint.textContent;
+  let hoveredCamera = null;
+  function highlightCamera(index) {
+    if (index === hoveredCamera) return;
+    if (hoveredCamera !== null) {
+      frustums[hoveredCamera].material = outlineMaterial;
+      cameraButtons[hoveredCamera].classList.remove('is-previewed');
+    }
+    hoveredCamera = index;
+    if (index !== null) {
+      frustums[index].material = hoverMaterial;
+      cameraButtons[index].classList.add('is-previewed');
+    }
+    canvas.classList.toggle('is-camera-target', index !== null);
+    hint.textContent = index === null ? rigHint : `Click to view Camera ${meta.cameras[index].id}`;
+    render();
+  }
   function selectCamera(index) {
     selected = index;
     root.querySelector('#mesh-camera-name').textContent = `Camera ${meta.cameras[index].id}`;
@@ -351,33 +372,44 @@ async function start(root, sceneName, controller) {
     setView(false);
   }
   function setView(showRig) {
+    highlightCamera(null);
     rigMode = showRig;
     rig.visible = showRig;
     root.dataset.view = showRig ? 'rig' : 'camera';
     rigButton.setAttribute('aria-pressed', String(showRig));
     cameraButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(!showRig && index === selected)));
     root.querySelector('#mesh-title').textContent = showRig ? `${meta.cameras.length}-camera rig` : '3D reconstruction';
-    root.querySelector('.mesh-hint').textContent = showRig ? 'Drag to orbit · Select a camera' : 'Drag to orbit · Scroll to zoom';
+    hint.textContent = showRig ? rigHint : 'Drag to orbit · Scroll to zoom';
     resetView();
   }
   rigButton.addEventListener('click', () => setView(true));
   reset.addEventListener('click', resetView);
   const pointer = new THREE.Vector2();
   const raycaster = new THREE.Raycaster();
+  function cameraAtPointer(event) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
+    raycaster.setFromCamera(pointer, camera);
+    const [hit] = raycaster.intersectObjects(cameraPlanes, false);
+    return hit?.object.userData.index ?? null;
+  }
   let down;
   canvas.addEventListener('pointerdown', event => {
     down = event.isPrimary && event.button === 0 ? [event.clientX, event.clientY] : null;
   });
   canvas.addEventListener('pointercancel', () => { down = null; });
+  canvas.addEventListener('pointermove', event => {
+    if (rigMode && event.pointerType === 'mouse') {
+      highlightCamera(event.buttons === 0 ? cameraAtPointer(event) : null);
+    }
+  });
+  canvas.addEventListener('pointerleave', () => highlightCamera(null));
   canvas.addEventListener('pointerup', event => {
     const start = down;
     down = null;
     if (!rigMode || !event.isPrimary || !start || Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 5) return;
-    const rect = canvas.getBoundingClientRect();
-    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
-    raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(cameraPlanes, false)[0];
-    if (hit) selectCamera(hit.object.userData.index);
+    const index = cameraAtPointer(event);
+    if (index !== null) selectCamera(index);
   });
   canvas.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
