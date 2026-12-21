@@ -93,11 +93,13 @@ async function start(root, sceneName, controller) {
   const directory = new URL(`../3d/${sceneName}/`, import.meta.url);
   directory.searchParams.set('v', assetVersions[sceneName]);
   const video = document.createElement('video');
-  const [THREE, meta] = await Promise.all([
+  const metadata = fetchAsset(directory, 'scene.json', signal).then(response => response.json());
+  const [THREE, meta, track] = await Promise.all([
     import('./vendor/three-viewer-0.170.0.js?v=camera-rig'),
-    fetchAsset(directory, 'scene.json', signal).then(response => response.json())
+    metadata,
+    metadata.then(meta => loadTracks(directory, meta, signal)),
+    loadVideo(directory, video, signal)
   ]);
-  const [track] = await Promise.all([loadTracks(directory, meta, signal), loadVideo(directory, video, signal)]);
   signal.throwIfAborted();
   const source = root.querySelector('.mesh-source');
   const canvas = root.querySelector('.mesh-render');
@@ -478,9 +480,6 @@ async function start(root, sceneName, controller) {
   }
   canvas.addEventListener('webglcontextlost', fail, { once: true, signal });
   video.addEventListener('error', fail, { once: true, signal });
-  root.hidden = false;
-  fallback.hidden = true;
-  delete root.dataset.loading;
   const resize = () => {
     renderer.setSize(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight), false);
     if (rigMode && reset.disabled) {
@@ -495,6 +494,7 @@ async function start(root, sceneName, controller) {
   resize();
   present(0);
   setView(true);
+  delete root.dataset.loading;
   const intersectionObserver = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     updatePlayback();
@@ -512,21 +512,19 @@ function showFallback(controller) {
   controller.abort();
   viewer.hidden = true;
   fallback.hidden = false;
-  status.textContent = 'The interactive reconstruction is unavailable. The project figure is shown below.';
+  status.textContent = 'The interactive 3D teaser couldn’t load. Select a scene to try again.';
   status.hidden = false;
 }
 
 function selectScene(button) {
   if (active && !active.signal.aborted && button.getAttribute('aria-pressed') === 'true') return;
-  const alreadyVisible = !viewer.hidden;
   active?.abort();
   const controller = new AbortController();
   active = controller;
   const next = viewerTemplate.cloneNode(true);
-  next.hidden = !alreadyVisible;
-  next.dataset.loading = '';
   viewer.replaceWith(next);
   viewer = next;
+  fallback.hidden = true;
   status.hidden = true;
   sceneButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
   start(next, button.dataset.meshScene, controller).catch(error => {

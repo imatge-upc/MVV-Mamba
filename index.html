@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="static/css/style.css?v=camera-hint" />
+  <noscript><style>#reconstruction { display: none; } #mesh-fallback { display: block; }</style></noscript>
 </head>
 <body>
   <header class="hero">
@@ -48,9 +49,9 @@
           <button type="button" data-mesh-scene="grappling" aria-pressed="true">Grappling</button>
           <button type="button" data-mesh-scene="ballroom" aria-pressed="false">Ballroom dance</button>
         </div>
-        <section class="mesh-viewer" data-view="rig" hidden aria-labelledby="mesh-title">
+        <section class="mesh-viewer" data-view="rig" data-loading aria-label="Interactive 3D teaser">
           <div class="mesh-stage">
-            <p class="mesh-loading" role="status">Loading scene…</p>
+            <p class="mesh-loading" role="status">Loading interactive 3D teaser…</p>
             <canvas class="mesh-render" tabindex="0" role="img" aria-label="Predicted meshes and calibrated camera views. Drag or use arrow keys to orbit. Click a camera panel or use the camera buttons to switch views."></canvas>
             <figure class="mesh-pip">
               <canvas class="mesh-source" role="img" aria-label="Synchronized input camera footage"></canvas>
@@ -79,9 +80,9 @@
         <p class="mesh-status" role="status" hidden></p>
       </div>
 
-      <figure id="mesh-fallback" class="method-figure hero-figure">
+      <figure id="mesh-fallback" class="method-figure hero-figure" hidden>
   <button class="figure-button" type="button" data-lightbox aria-haspopup="dialog" aria-label="Enlarge figure: MVV-Mamba reconstructs multiple people from synchronized camera views">
-    <img src="static/images/teaser.png" width="2600" height="1409" alt="MVV-Mamba reconstructs multiple people from synchronized camera views" fetchpriority="high" />
+    <img src="static/images/teaser.png" width="2600" height="1409" alt="MVV-Mamba reconstructs multiple people from synchronized camera views" loading="lazy" decoding="async" />
   </button>
   <figcaption class="figure-caption">Four scan patterns capture motion over time and integrate complementary camera views.</figcaption>
 </figure>
@@ -408,6 +409,6 @@
   </dialog>
 
   <script src="static/js/main.js?v=overview-credits" defer></script>
-  <script type="module" src="static/js/mesh-viewer.js?v=camera-hint"></script>
+  <script type="module" src="static/js/mesh-viewer.js?v=teaser-loading"></script>
 </body>
 </html>
