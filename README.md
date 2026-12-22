@@ -17,7 +17,7 @@ Universitat Politècnica de Catalunya (UPC)
 
 MVV-Mamba reconstructs temporally coherent 3D human meshes from synchronized multi-camera video. It associates people across cameras and time, then encodes their image features and 2D detections into a frame–camera grid. Four selective scan paths pass information across that grid with cost linear in the number of frame–camera tokens. Confidence state gating limits how much uncertain 2D keypoints write into the recurrent state. The decoder fuses and refines the per-view estimates into SMPL-X meshes.
 
-![MVV-Mamba architecture, from multi-view feature encoding and confidence-gated selective scans to cross-view fusion and SMPL-X mesh recovery](https://imatge-upc.github.io/MVV-Mamba/static/images/mvv-overview.svg)
+![MVV-Mamba architecture, from multi-view feature encoding and confidence-gated selective scans to cross-view fusion and SMPL-X mesh recovery](https://imatge-upc.github.io/MVV-Mamba/static/images/architecture-v2.png)
 
 ## Results
 
