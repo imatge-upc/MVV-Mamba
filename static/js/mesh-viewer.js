@@ -50,9 +50,9 @@ async function loadTracks(directory, meta, signal) {
     }
     supportHeights[frame] = support;
   }
-  // The models can drift vertically in world space. Smooth the displayed
-  // plane while keeping it just below the lowest foot, knee, or hand contact.
-  const floorHeights = supportHeights.map((height, frame) => {
+  // Estimate contact height so vertical mesh drift can be corrected
+  // without moving the scene's floor or calibrated cameras.
+  const contactHeights = supportHeights.map((height, frame) => {
     let weightedHeight = 0;
     for (let offset = -4; offset <= 4; offset++) {
       const neighbor = Math.max(0, Math.min(meta.frameCount - 1, frame + offset));
@@ -60,7 +60,7 @@ async function loadTracks(directory, meta, signal) {
     }
     return (Math.max(height - 10, Math.min(height, weightedHeight / 25)) - 3) / 1000;
   });
-  return { faces, positions, floorHeights, personHeights };
+  return { faces, positions, contactHeights, personHeights };
 }
 
 async function loadVideo(directory, video, signal) {
@@ -318,18 +318,18 @@ async function start(root, sceneName, controller) {
     drawSource();
     if (frame === next) return;
     frame = next;
-    ground.position.z = track.floorHeights[frame];
-    grid.position.z = ground.position.z + .002;
+    const contactHeight = track.contactHeights[frame];
+    const supportOffset = meta.floor - contactHeight;
     for (const [p, mesh] of meshes.entries()) {
       const attr = mesh.geometry.attributes.position;
       const offset = (frame * meta.people + p) * attr.array.length;
       for (let i = 0; i < attr.array.length; i++) attr.array[i] = track.positions[offset + i] / 1000;
-      // Bring likely contacts down to the display floor. Fade the correction
-      // out for higher poses so an airborne person can still lift off.
-      const clearance = track.personHeights[frame * meta.people + p] / 1000 - ground.position.z;
+      // Shift the group together, then align likely contacts individually.
+      // Fade the individual correction for higher poses to preserve lift-off.
+      const clearance = track.personHeights[frame * meta.people + p] / 1000 - contactHeight;
       const lift = Math.max(0, Math.min(1, (clearance - .075) / .105));
       const contactWeight = 1 - lift * lift * (3 - 2 * lift);
-      mesh.position.z = -Math.max(0, clearance - .003) * contactWeight;
+      mesh.position.z = supportOffset - Math.max(0, clearance - .003) * contactWeight;
       attr.needsUpdate = true;
       mesh.geometry.computeVertexNormals();
     }
